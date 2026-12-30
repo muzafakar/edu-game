@@ -1,0 +1,84 @@
+# Pintu Rahasia (Secret Door)
+
+A number-learning game for children around 4 years old, in Indonesian and English. It needs no reading: everything is pictures, taps and a child-like voice. There are no timers or scores.
+
+## Play
+
+Open `index.html` in a browser. There is no build step or server. Keep all the files in the same folder.
+
+It works on phones, tablets and computers, in portrait and landscape. The font comes from Google Fonts; without internet, the game uses a similar font from the device.
+
+## The games
+
+**Secret door:** an animal friend is behind the door. Copy the number code on the sign to open it.
+
+| Level | What the child does |
+|---|---|
+| 1 | Match one number, 1–3 |
+| 2 | Match one number, 1–5 |
+| 3 | 2-number code, keys in order |
+| 4 | 2-number code, keys shuffled |
+| 5 | 3-number code, keys shuffled |
+
+**Feed the friends:** a hungry friend asks for a number of snacks. Put them in the basket, then send it.
+
+| Level | What the child does |
+|---|---|
+| 1 | Fill the basket with 1–3, the voice counts along |
+| 2 | Fill the basket with 1–5, the voice counts along |
+| 3 | Fill the basket with 1–5, counting alone |
+| 4 | Count the snacks, then pick the number |
+
+A round is five friends, and then everyone goes to sleep. The level goes up after a good round and down after a hard one.
+
+## Design choices
+
+- **Shape, not position or colour.** Keys get shuffled and all look the same, so the child has to recognise the number itself.
+- **No hints.** A wrong try plays a soft sound and never points to the answer. The speaker button repeats the question.
+
+## For grown-ups
+
+On the home screen, hold **"Orang tua: tahan"** (Grown-ups: hold) for 1.5 seconds. There you can choose levels, turn automatic levels on or off, test the voice, see which numbers the child knows, and erase progress.
+
+Progress is saved in the browser, separately on each device.
+
+## Files
+
+| File | What's in it |
+|---|---|
+| `index.html`, `style.css` | Page structure and looks |
+| `words.js` | All words and spoken phrases, in both languages |
+| `friends.js` | The animals and their snacks |
+| `game.js` | Secret door, home screen, grown-ups panel, sound, saved progress |
+| `feed.js` | Feed the friends |
+| `voice-id.js`, `voice-en.js` | Recorded phrases (generated, don't edit by hand) |
+| `tools/` | Scripts that record the voices |
+
+## Recording the voices again
+
+Do this after changing a phrase in `words.js` or a name in `friends.js`. A phrase with no recording uses the device's own voice.
+
+You need [Node.js](https://nodejs.org), [ffmpeg](https://ffmpeg.org) and [uv](https://docs.astral.sh/uv/). Set up once (about 130 MB of voices, plus a speech recognition model that downloads on the first run):
+
+```sh
+mkdir -p ~/.cache/edu-game-voices && cd ~/.cache/edu-game-voices
+uv venv --python 3.12 venv
+uv pip install --python venv/bin/python piper-tts faster-whisper praat-parselmouth
+base=https://huggingface.co/rhasspy/piper-voices/resolve/main
+for f in id/id_ID/news_tts/medium/id_ID-news_tts-medium en/en_US/hfc_female/medium/en_US-hfc_female-medium; do
+  curl -fLO "$base/$f.onnx"
+  curl -fLO "$base/$f.onnx.json"
+done
+```
+
+Then, from the project folder:
+
+```sh
+~/.cache/edu-game-voices/venv/bin/python tools/make-voices.py id en
+```
+
+It takes a few minutes. Pitch, pace and how young the voice sounds are set at the top of `tools/make-voices.py`.
+
+## Voice licence
+
+The voices are made with [Piper](https://huggingface.co/rhasspy/piper-voices), using `id_ID-news_tts-medium` and `en_US-hfc_female-medium`. Both are based on datasets licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so the recordings are for **non-commercial use only**. Replace them before any commercial use.
