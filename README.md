@@ -2,6 +2,10 @@
 
 A number-learning game for children around 4 years old, in Indonesian and English. It needs no reading: everything is pictures, taps and a child-like voice. There are no timers or scores.
 
+| Home | Copy the code | A friend appears | Fill the basket |
+|---|---|---|---|
+| ![Home screen with a tree house and a button for each game](docs/home.png) | ![Secret door with the code 4 2 and shuffled number keys](docs/door.png) | ![The door is open and a rabbit stands inside](docs/open.png) | ![A monkey asks for 4 bananas and the basket holds 3](docs/feed.png) |
+
 ## Play
 
 Open `index.html` in a browser. There is no build step or server. Keep all the files in the same folder.
