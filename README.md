@@ -8,9 +8,9 @@ A number-learning game for children around 4 years old, in Indonesian and Englis
 
 ## Play
 
-Open `index.html` in a browser. There is no build step or server. Keep all the files in the same folder.
+**[Play it online](https://muzafakar.github.io/edu-game/)**, or open `index.html` in a browser. There is no build step or server. Keep all the files in the same folder.
 
-It works on phones, tablets and computers, in portrait and landscape. The font comes from Google Fonts; without internet, the game uses a similar font from the device.
+It works on phones, tablets and computers, in portrait and landscape. It loads nothing from other sites.
 
 ## The games
 
@@ -56,6 +56,7 @@ Progress is saved in the browser, separately on each device.
 | `game.js` | Secret door, home screen, grown-ups panel, sound, saved progress |
 | `feed.js` | Feed the friends |
 | `voice-id.js`, `voice-en.js` | Recorded phrases (generated, don't edit by hand) |
+| `fonts/` | The Fredoka font, under the [SIL Open Font License](fonts/OFL.txt) |
 | `tools/` | Scripts that record the voices |
 
 ## Recording the voices again
