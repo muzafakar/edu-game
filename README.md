@@ -48,7 +48,7 @@ When the game changes, a device shows the old version one more time while it fet
 | 7 | The basket is already part full: add the rest |
 | 8 | First adding: count the snacks on two plates |
 
-A round is five friends, and then everyone goes to sleep. The level goes up after a good round and down after a hard one.
+A round is ten friends, and then everyone goes to sleep (grown-ups can change this to 5, 15 or 20). The level goes up after a good round and down after a hard one.
 
 ## Design choices
 
@@ -57,7 +57,7 @@ A round is five friends, and then everyone goes to sleep. The level goes up afte
 
 ## For grown-ups
 
-On the home screen, hold **"Orang tua: tahan"** (Grown-ups: hold) for 1.5 seconds. There you can choose levels, turn automatic levels on or off, test the voice, see which numbers the child knows, and erase progress.
+On the home screen, hold **"Orang tua: tahan"** (Grown-ups: hold) for 1.5 seconds. There you can choose levels and the length of a round, turn automatic levels on or off, show or hide the Friends' house button, test the voice, see which numbers the child knows, and erase progress.
 
 Progress is saved in the browser, separately on each device.
 

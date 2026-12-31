@@ -2,14 +2,15 @@
    hear: the code is only spoken, gap: a number is missing from a row, hide: the code disappears at the first tap */
 const LEVELS = [{ max: 3, len: 1, keys: 3 }, { max: 5, len: 1, keys: 3 }, { max: 5, len: 2 }, { max: 5, len: 2, mix: 1 }, { max: 5, len: 3, mix: 1 },
   { max: 9, len: 2, mix: 1 }, { max: 9, len: 4, mix: 1 }, { max: 9, len: 2, mix: 1, hear: 1 }, { max: 9, len: 1, keys: 6, gap: 1 }, { max: 9, len: 3, mix: 1, hide: 1 }];
-const DOORS = 5; // friends per round, in both games
+const PLAYS = [5, 10, 15, 20]; // choices for how many friends come in one round, in both games
 const WRONG = [247, 185]; // the soft two-note sound for a wrong try
 
 /* ---------- Saved progress ---------- */
 const KEY = 'secret-door-v1';
-const fresh = () => ({ lang: 'id', level: 0, feed: 0, auto: true, friends: [], digits: {}, count: {} });
+const fresh = () => ({ lang: 'id', level: 0, feed: 0, plays: 10, auto: true, house: true, friends: [], digits: {}, count: {} });
 let save = fresh();
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+if (!PLAYS.includes(save.plays)) save.plays = 10;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const t = () => T[save.lang];
 
@@ -84,7 +85,10 @@ function tree(k, code, cur, on = () => false) {
   ${[[70, 240], [330, 230], [54, 330], [346, 330], [130, 205], [270, 205]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="star" d="M0-18 5-6l13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="${i % 2 ? '#ffd23f' : '#fff'}"/></g>`).join('')}`;
 }
 const bed = ks => `<circle cx="318" cy="70" r="36" fill="#fff0b8"/><circle cx="334" cy="60" r="32" fill="#2c3468"/>
-  <g class="sleep">${ks.map((k, i) => `<g transform="translate(${[4, 92, 180, 268, 136][i]} ${i === 4 ? 150 : 248}) scale(.62)">${pal(k)}</g>`).map((g, i, a) => i ? a[i - 1] : a[a.length - 1]).join('')}</g>
+  <g class="sleep">${(ks.length > 5
+    ? ks.map((k, i) => [k, i < 5 ? 26 + i * 72 : (i - 5) * 78, i < 5 ? 196 : 268, .5]) // two rows
+    : ks.map((k, i) => [k, [136, 4, 92, 180, 268][i], i ? 248 : 150, .62])
+  ).map(([k, x, y, size]) => `<g transform="translate(${x} ${y}) scale(${size})">${pal(k)}</g>`).join('')}</g>
   <path d="M0 372q50-20 100 0t100 0 100 0 100 0v70H0z" fill="#e2405f"/><path d="M0 390q50-20 100 0t100 0 100 0 100 0" stroke="#ffd23f" stroke-width="7" fill="none"/>`;
 
 /* ---------- Game ---------- */
@@ -93,10 +97,12 @@ const later = (f, ms) => timers.push(setTimeout(f, ms));
 const stop = () => { timers.forEach(clearTimeout); timers = []; busy = false; };
 const score = d => { const s = save.digits[d]; return s ? (s[0] + 1) / (s[1] + 2) : .5; };
 
+// The friends for one round; in a long round they come back in the same order
+const line = ks => Array.from({ length: save.plays }, (_, i) => ks[i % ks.length]);
 function newRound() {
   mode = 'door';
   const unmet = Object.keys(PALS).filter(k => !save.friends.includes(k)), met = mix(save.friends);
-  R = { lv: save.level, i: 0, pals: [...unmet, ...met].slice(0, DOORS), ok: 0, all: 0, last: 0 };
+  R = { lv: save.level, i: 0, pals: line([...unmet, ...met]), ok: 0, all: 0, last: 0 };
   newDoor();
 }
 function newDoor() {
@@ -154,7 +160,7 @@ function tap(d, el) {
   }
 }
 function next() {
-  if (++R.i < DOORS) return newDoor();
+  if (++R.i < R.pals.length) return newDoor();
   if (save.auto && R.lv === save.level) { const r = R.ok / R.all; if (r >= .8) save.level = Math.min(save.level + 1, LEVELS.length - 1); else if (r < .5) save.level = Math.max(save.level - 1, 0); store(); }
   goodNight(t().nightSay);
 }
@@ -171,7 +177,7 @@ function scene() {
   hills(scr === 'night');
   s.setAttribute('class', scr === 'play' && R.open ? 'open' : '');
   s.style.cursor = scr === 'home' ? 'pointer' : '';
-  if (scr === 'night') { s.innerHTML = bed(round().pals); s.setAttribute('aria-label', w.night); }
+  if (scr === 'night') { s.innerHTML = bed([...new Set(round().pals)]); s.setAttribute('aria-label', w.night); }
   else if (scr === 'home') { s.innerHTML = tree(Object.keys(PALS).find(k => !save.friends.includes(k)) || 'cat', [1, 2, 3], -1); s.setAttribute('aria-label', w.title); }
   else if (scr === 'feed') { s.innerHTML = feedScene(); s.setAttribute('aria-label', FEED[F.lv].ask && !F.open ? '?' : F.n); }
   else { const a = sign(); s.innerHTML = tree(...a); s.setAttribute('aria-label', a[1].join(' ')); }
@@ -180,10 +186,10 @@ function top_() {
   const w = t();
   $('#top').innerHTML = scr === 'home'
     ? `<div id="lang" class="chip">${['id', 'en'].map(l => `<button data-lang="${l}" aria-pressed="${save.lang === l}" aria-label="${l === 'id' ? 'Bahasa Indonesia' : 'English'}">${l.toUpperCase()}</button>`).join('')}</div><button id="adult" class="chip"><span>${w.adult}</span></button>`
-    : scr === 'play' || scr === 'feed' ? `<button class="chip round" data-go="home" aria-label="${w.home}">${I.back}</button><div id="steps" aria-hidden="true">${Array.from({ length: DOORS }, (_, i) => `<i class="${i < round().i + (round().open ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</div><button class="chip round" data-hear aria-label="${w.hear}">${I.hear}</button>` : '';
+    : scr === 'play' || scr === 'feed' ? `<button class="chip round" data-go="home" aria-label="${w.home}">${I.back}</button><div id="steps" class="${round().pals.length > 10 ? 'two' : ''}" aria-hidden="true">${round().pals.map((_, i) => `<i class="${i < round().i + (round().open ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</div><button class="chip round" data-hear aria-label="${w.hear}">${I.hear}</button>` : '';
 }
 function pad() {
-  const w = t(), house = `<button class="side" data-go="friends" aria-label="${w.friends}">${palSvg(save.friends.at(-1) || 'cat')}</button>`;
+  const w = t(), house = !save.house ? '' : `<button class="side" data-go="friends" aria-label="${w.friends}">${palSvg(save.friends.at(-1) || 'cat')}</button>`;
   $('#pad').innerHTML = scr === 'home' ? `<h1>${w.title}</h1><div class="row"><button class="go pic" data-start="door" aria-label="${w.title}">${DOOR}</button><button class="go pic" data-start="feed" aria-label="${w.feed}">${SNACK}</button>${house}</div>`
     : scr === 'night' ? `<h1>${w.night}</h1><div class="row"><button class="go" data-go="home" aria-label="${w.home}">${I.moon}</button></div>`
     : scr === 'feed' ? feedPad()
@@ -206,7 +212,9 @@ function panel() {
   $('#panel').innerHTML = `<header><h2>${w.settings}</h2><button class="btn" data-close>${w.close}</button></header>
   <h3>${w.level}</h3>${w.levels.map((n, i) => `<label><input type="radio" name="lv" id="lv${i}" value="${i}" ${i === save.level ? 'checked' : ''}>${n}</label>`).join('')}
   <h3>${w.feedLevel}</h3>${w.feedLevels.map((n, i) => `<label><input type="radio" name="fl" id="fl${i}" value="${i}" ${i === save.feed ? 'checked' : ''}>${n}</label>`).join('')}
+  <h3>${w.plays}</h3><div class="pick">${PLAYS.map(n => `<label><input type="radio" name="pl" value="${n}" ${n === save.plays ? 'checked' : ''}>${n}</label>`).join('')}</div>
   <label style="margin-top:14px"><input type="checkbox" id="auto" ${save.auto ? 'checked' : ''}>${w.auto}</label>
+  <label><input type="checkbox" id="house" ${save.house ? 'checked' : ''}>${w.house}</label>
   <h3>${w.know}</h3>${bars(save.digits)}
   <h3>${w.knowCount}</h3>${bars(save.count)}
   <h3>${w.voice}</h3><p>${VOICES[save.lang] ? w.built : v ? w.has : w.hasnt}</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-test>${w.test}</button><button class="btn" data-reset>${w.reset}</button></div>`;
@@ -246,12 +254,12 @@ $('#top').addEventListener('pointerdown', e => { const b = e.target.closest('#ad
 for (const x of ['pointerup', 'pointercancel']) addEventListener(x, letGo);
 $('#top').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'adult') { e.preventDefault(); panel(); } });
 addEventListener('contextmenu', e => e.preventDefault());
-$('#panel').addEventListener('change', e => { if (e.target.id === 'auto') save.auto = e.target.checked; else save[e.target.name === 'fl' ? 'feed' : 'level'] = +e.target.value; store(); });
+$('#panel').addEventListener('change', e => { if (e.target.id === 'auto') save.auto = e.target.checked; else if (e.target.id === 'house') { save.house = e.target.checked; pad(); } else save[{ lv: 'level', fl: 'feed', pl: 'plays' }[e.target.name]] = +e.target.value; store(); });
 $('#panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if ('close' in b.dataset) $('#panel').close();
   else if ('test' in b.dataset) say(t().num.slice(1).join(', '));
-  else if ('reset' in b.dataset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t().sure; } else { save = { ...fresh(), lang: save.lang }; store(); panel(); go('home'); } }
+  else if ('reset' in b.dataset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = t().sure; } else { save = { ...fresh(), lang: save.lang, plays: save.plays, house: save.house }; store(); panel(); go('home'); } }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
 

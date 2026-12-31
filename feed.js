@@ -14,7 +14,7 @@ const countScore = d => { const s = save.count[d]; return s ? (s[0] + 1) / (s[1]
 function newFeedRound() {
   mode = 'feed';
   const met = mix(save.friends), others = mix(Object.keys(PALS).filter(k => !met.includes(k)));
-  F = { lv: save.feed, i: 0, pals: [...met, ...others].slice(0, DOORS), ok: 0, all: 0, n: 0 };
+  F = { lv: save.feed, i: 0, pals: line([...met, ...others]), ok: 0, all: 0, n: 0 };
   newGuest();
 }
 function newGuest() {
@@ -124,7 +124,7 @@ function full() {
   later(() => say(w.full(w.num[F.n], foodName(k, F.n))), 600);
 }
 function nextGuest() {
-  if (++F.i < DOORS) return newGuest();
+  if (++F.i < F.pals.length) return newGuest();
   if (save.auto && F.lv === save.feed) { const r = F.all ? F.ok / F.all : 1; if (r >= .8) save.feed = Math.min(save.feed + 1, FEED.length - 1); else if (r < .5) save.feed = Math.max(save.feed - 1, 0); store(); }
   goodNight(t().fedSay);
 }
