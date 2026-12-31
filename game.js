@@ -188,9 +188,11 @@ function top_() {
     ? `<div id="lang" class="chip">${['id', 'en'].map(l => `<button data-lang="${l}" aria-pressed="${save.lang === l}" aria-label="${l === 'id' ? 'Bahasa Indonesia' : 'English'}">${l.toUpperCase()}</button>`).join('')}</div><button id="adult" class="chip"><span>${w.adult}</span></button>`
     : scr === 'play' || scr === 'feed' ? `<button class="chip round" data-go="home" aria-label="${w.home}">${I.back}</button><div id="steps" class="${round().pals.length > 10 ? 'two' : ''}" aria-hidden="true">${round().pals.map((_, i) => `<i class="${i < round().i + (round().open ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</div><button class="chip round" data-hear aria-label="${w.hear}">${I.hear}</button>` : '';
 }
+// The names under the pictures are for grown-ups
+const named = (name, button) => `<div>${button}<span aria-hidden="true">${name}</span></div>`;
 function pad() {
-  const w = t(), house = !save.house ? '' : `<button class="side" data-go="friends" aria-label="${w.friends}">${palSvg(save.friends.at(-1) || 'cat')}</button>`;
-  $('#pad').innerHTML = scr === 'home' ? `<h1>${w.title}</h1><div class="row"><button class="go pic" data-start="door" aria-label="${w.title}">${DOOR}</button><button class="go pic" data-start="feed" aria-label="${w.feed}">${SNACK}</button>${house}</div>`
+  const w = t(), house = !save.house ? '' : named(w.friends, `<button class="side" data-go="friends" aria-label="${w.friends}">${palSvg(save.friends.at(-1) || 'cat')}</button>`);
+  $('#pad').innerHTML = scr === 'home' ? `<h1>${w.title}</h1><div class="row modes">${named(w.door, `<button class="go pic" data-start="door" aria-label="${w.door}">${DOOR}</button>`)}${named(w.feed, `<button class="go pic" data-start="feed" aria-label="${w.feed}">${SNACK}</button>`)}${house}</div>`
     : scr === 'night' ? `<h1>${w.night}</h1><div class="row"><button class="go" data-go="home" aria-label="${w.home}">${I.moon}</button></div>`
     : scr === 'feed' ? feedPad()
     : R.open ? `<h1>${PALS[R.pals[R.i]][save.lang]}</h1><button class="go" data-next aria-label="${w.next}">${I.next}</button>`

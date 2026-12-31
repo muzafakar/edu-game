@@ -1,4 +1,4 @@
-# Pintu Rahasia (Secret Door)
+# Teman Belajar (Learning Friends)
 
 A number-learning game for children around 4 years old, in Indonesian and English. It needs no reading: everything is pictures, taps and a child-like voice. There are no timers or scores.
 
@@ -20,7 +20,7 @@ When the game changes, a device shows the old version one more time while it fet
 
 ## The games
 
-**Secret door:** an animal friend is behind the door. Copy the number code on the sign to open it.
+**Secret door** (Pintu rahasia): an animal friend is behind the door. Copy the number code on the sign to open it.
 
 | Level | What the child does |
 |---|---|
@@ -35,7 +35,7 @@ When the game changes, a device shows the old version one more time while it fet
 | 9 | Find the missing number in a row, like 5 ? 7 8 |
 | 10 | Remember a 3-number code that hides at the first tap (the speaker button shows it again) |
 
-**Feed the friends:** a hungry friend asks for a number of snacks. Put them in the basket, then send it.
+**Feed the friends** (Beri makan teman): a hungry friend asks for a number of snacks. Put them in the basket, then send it.
 
 | Level | What the child does |
 |---|---|

@@ -32,6 +32,13 @@ button:focus-visible,label:has(:focus-visible){outline:4px solid var(--ink);outl
 #pad{min-height:270px;background:var(--grass);padding:18px 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:inset 0 8px 0 #57b36f}
 h1{margin:0;color:#fff;font-size:clamp(32px,8vmin,50px);line-height:1.05;font-weight:600;text-align:center}
 .row{display:flex;gap:16px;align-items:center;justify-content:center}
+.modes{align-items:flex-end;gap:12px}
+.modes{width:100%}
+.modes>div{flex:0 1 112px;display:grid;justify-items:center;gap:14px}
+.modes>div:nth-child(3){flex-basis:84px}
+.modes button{width:100%;height:auto;aspect-ratio:1}
+.modes button svg{width:80%;height:80%}
+.modes span{min-height:2.3em;color:#fff;font-size:15px;line-height:1.15;text-align:center}
 .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%;max-width:430px}
 .key{width:calc((100% - 28px)/3);height:clamp(96px,15vh,130px);border-radius:28px;background:var(--cream);font-size:72px;line-height:1;font-weight:600;box-shadow:0 8px 0 #d9b878}
 .keys.big .key{height:clamp(130px,21vh,180px);font-size:96px}
