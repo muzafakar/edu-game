@@ -1,8 +1,11 @@
 /* Feed the friends: put the right number of snacks in the basket and send it to a hungry friend. */
 let F = null;
-// 0-1: the voice counts along as she fills the basket; 2: she counts by herself; 3: count the snacks, pick the number
-const FEED = [{ max: 3, count: 1 }, { max: 5, count: 1 }, { max: 5 }, { max: 5, ask: 1 }];
-const SNACKS = 6; // on the tray: always at least one more than anyone asks for
+// min, max: how many snacks a friend can ask for; count: the voice counts along as she fills the basket; ask: count the snacks and pick the number
+// start: some snacks are already in the basket; plus: the snacks are on two plates
+const FEED = [{ max: 3, count: 1 }, { max: 5, count: 1 }, { max: 5 }, { max: 5, ask: 1 },
+  { min: 4, max: 9 }, { min: 4, max: 9, ask: 1 }, { min: 4, max: 9, start: 1 }, { min: 3, max: 9, ask: 1, plus: 1 }];
+const big = () => FEED[F.lv].max > 5; // more snacks, drawn smaller
+const snacks = () => big() ? 10 : 6; // on the tray: always at least one more than anyone asks for
 
 const foodSvg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${FOODS[PALS[k].food].svg}</svg>`;
 const foodName = (k, n) => { const f = FOODS[PALS[k].food][save.lang]; return Array.isArray(f) ? f[n === 1 ? 0 : 1] : f; };
@@ -16,15 +19,18 @@ function newFeedRound() {
 }
 function newGuest() {
   const L = FEED[F.lv], all = Array.from({ length: L.max }, (_, i) => i + 1);
-  F.n = mix(all).filter(d => d !== F.n).sort((a, b) => countScore(a) - countScore(b) + (Math.random() - .5) * .6)[0];
-  F.put = []; F.in = 0; // tray places now in the basket, and snacks eaten so far
+  F.n = mix(all).filter(d => d !== F.n && d >= (L.min || 1)).sort((a, b) => countScore(a) - countScore(b) + (Math.random() - .5) * .6)[0];
+  const part = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  F.put = L.start ? Array.from({ length: part(1, F.n - 1) }, (_, i) => i) : []; // tray places now in the basket
+  F.a = L.plus ? part(Math.max(1, F.n - 6), Math.min(6, F.n - 1)) : 0; // snacks on the first plate, six at most on each
+  F.in = 0; // snacks eaten so far
   F.open = false; F.tried = false;
-  F.keys = L.ask ? mix([F.n, ...mix(all.filter(d => d !== F.n)).slice(0, 2)]) : [];
+  F.keys = L.ask ? mix([F.n, ...mix(all.filter(d => d !== F.n && Math.abs(d - F.n) <= (big() ? 2 : 9))).slice(0, 2)]) : [];
   go('feed'); feedPrompt();
 }
 function feedPrompt() {
   const w = t(), k = F.pals[F.i], name = PALS[k][save.lang];
-  say(F.open ? name : FEED[F.lv].ask ? w.howMany(foodName(k, 2)) : w.hungry(name, w.num[F.n], foodName(k, F.n)));
+  say(F.open ? name : FEED[F.lv].plus ? w.howManyAll(foodName(k, 2)) : FEED[F.lv].ask ? w.howMany(foodName(k, 2)) : w.hungry(name, w.num[F.n], foodName(k, F.n)));
 }
 // Only the first answer for each friend counts towards progress
 function record(right) {
@@ -36,26 +42,28 @@ function record(right) {
 
 /* ---------- Drawing ---------- */
 const bit = (k, x, y, size, more = '') => `<svg ${more} x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 48 48"><path d="M0 0h48v48H0z" fill="none" pointer-events="all"/>${FOODS[PALS[k].food].svg}</svg>`;
-const spot = (k, i, more) => bit(k, 259 + (i % 2) * 64, 207 + Math.floor(i / 2) * 69, 60, more);
+const spot = (k, i, more) => big() ? bit(k, 257 + (i % 3) * 43, 209 + Math.floor(i / 3) * 52, 42, more) : bit(k, 259 + (i % 2) * 64, 207 + Math.floor(i / 2) * 69, 60, more);
 const inBasket = () => F.put.map((id, i) => spot(F.pals[F.i], i, `data-out="${id}"`)).join('');
 const BASKET = `<path d="M264 230V196a57 50 0 0 1 114 0v34" fill="none" stroke="#a8652f" stroke-width="11"/><rect x="250" y="196" width="142" height="226" rx="34" fill="#e2ab62"/><path d="M252 240h138M252 285h138M252 330h138M252 375h138M288 198v222M321 198v222M354 198v222" stroke="#cf9147" stroke-width="5"/><rect x="250" y="196" width="142" height="226" rx="34" fill="none" stroke="#a8652f" stroke-width="8"/>`;
-const tummy = () => F.in ? `<ellipse cx="100" cy="188" rx="46" ry="37" fill="#fff" stroke="${PALS[F.pals[F.i]].d}" stroke-width="3"/>` + Array.from({ length: F.in }, (_, i) => bit(F.pals[F.i], 60 + (i % 3) * 27, 161 + Math.floor(i / 3) * 27, 26)).join('') : '';
+const PLATE = (y, h) => `<rect x="250" y="${y}" width="142" height="${h}" rx="26" fill="#c98549" stroke="#7a4526" stroke-width="5"/>`;
+const plates = k => Array.from({ length: F.n }, (_, i) => { const j = i < F.a ? i : i - F.a; return bit(k, 257 + (j % 3) * 43, (i < F.a ? 204 : 322) + Math.floor(j / 3) * 47, 42); }).join('');
+const tummy = () => F.in ? `<ellipse cx="100" cy="188" rx="46" ry="37" fill="#fff" stroke="${PALS[F.pals[F.i]].d}" stroke-width="3"/>` + Array.from({ length: F.in }, (_, i) => big() ? bit(F.pals[F.i], 62 + (i % 4) * 19, 160 + Math.floor(i / 4) * 19, 18) : bit(F.pals[F.i], 60 + (i % 3) * 27, 161 + Math.floor(i / 3) * 27, 26)).join('') : '';
 function feedScene() {
-  const k = F.pals[F.i], ask = FEED[F.lv].ask, mat = F.open ? '' : ask ? Array.from({ length: F.n }, (_, i) => spot(k, i)).join('') : inBasket();
+  const k = F.pals[F.i], ask = FEED[F.lv].ask, plus = FEED[F.lv].plus && !F.open, mat = F.open ? '' : plus ? plates(k) : ask ? Array.from({ length: F.n }, (_, i) => spot(k, i)).join('') : inBasket();
   return `<path d="M44 366h312l40 76H4z" fill="#e2405f"/><path d="M96 366 70 442M148 366l-12 76M200 366v76M252 366l12 76M304 366l26 76" stroke="#fff" stroke-width="13" opacity=".8"/><path d="M26 402h348" stroke="#fff" stroke-width="11" opacity=".8"/>
   <g transform="translate(${F.open ? 36 : -2} 112) scale(1.3)"><g id="guest">${pal(k)}
     <g id="mouth"><ellipse cx="${k === 'elephant' ? 74 : 100}" cy="113" rx="19" ry="16" fill="#7c1f35"/><ellipse cx="${k === 'elephant' ? 74 : 100}" cy="122" rx="11" ry="6" fill="#ff8a9b"/></g>
     <g id="tum">${tummy()}</g></g></g>
   <path d="M276 104l-26 36 52-26z" fill="#fff6dc"/><rect x="250" y="6" width="142" height="112" rx="34" fill="#fff6dc"/>
-  <text x="${ask ? 321 : 292}" y="95" text-anchor="middle" font-size="92" font-weight="600" fill="#2b2140">${ask && !F.open ? '?' : F.n}</text>${ask ? '' : bit(k, 326, 36, 54)}
-  ${F.open ? '' : `<g id="basket">${ask ? '<rect x="250" y="196" width="142" height="226" rx="26" fill="#c98549" stroke="#7a4526" stroke-width="5"/>' : BASKET}<g id="mat">${mat}</g></g>`}`;
+  <text x="${ask ? 321 : 292}" y="${plus ? 83 : 95}" text-anchor="middle" font-size="${plus ? 62 : 92}" font-weight="600" fill="#2b2140">${plus ? `${F.a}+${F.n - F.a}` : ask && !F.open ? '?' : F.n}</text>${ask ? '' : bit(k, 326, 36, 54)}
+  ${F.open ? '' : `<g id="basket">${plus ? PLATE(196, 108) + PLATE(314, 108) : ask ? PLATE(196, 226) : BASKET}<g id="mat">${mat}</g></g>`}`;
 }
 const SEND = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 24V5M15 13l9-9 9 9" fill="none" stroke="#2b2140" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 27h40l-5 17H9z" fill="#e2ab62" stroke="#7a4526" stroke-width="3.5" stroke-linejoin="round"/><path d="M17 28l2 15M31 28l-2 15M7 35h34" stroke="#a8652f" stroke-width="2.5"/></svg>';
 function feedPad() {
   const w = t(), k = F.pals[F.i], L = FEED[F.lv];
   if (F.open) return `<h1>${F.n} ${foodName(k, F.n)}</h1><button class="go" data-next aria-label="${w.next}">${I.next}</button>`;
   if (L.ask) return `<div class="keys big">${F.keys.map(d => `<button class="key" data-d="${d}">${d}</button>`).join('')}</div>`;
-  return `<div id="picnic"><div id="tray">${Array.from({ length: SNACKS }, (_, i) => `<button class="food ${F.put.includes(i) ? 'gone' : ''}" data-food="${i}" aria-label="${foodName(k, 1)}">${foodSvg(k)}</button>`).join('')}</div><button class="done" data-send aria-label="${w.send}">${SEND}</button></div>`;
+  return `<div id="picnic" class="${big() ? 'many' : ''}"><div id="tray">${Array.from({ length: snacks() }, (_, i) => `<button class="food ${F.put.includes(i) ? 'gone' : ''}" data-food="${i}" aria-label="${foodName(k, 1)}">${foodSvg(k)}</button>`).join('')}</div><button class="done" data-send aria-label="${w.send}">${SEND}</button></div>`;
 }
 function react(cls, ms) { // play a short reaction on the friend
   const s = $('#scene'); s.classList.remove(cls); void s.getBoundingClientRect(); s.classList.add(cls);
@@ -95,8 +103,8 @@ function send() {
   later(() => { $('#scene').classList.remove('sent'); busy = false; }, 1200); // the basket comes back to be fixed
 }
 function eatAll(wait) {
-  for (let i = 0; i < F.n; i++) later(bite, wait + i * 850);
-  later(full, wait + F.n * 850 + 100);
+  for (let i = 0; i < F.n; i++) later(bite, wait + i * 1000); // time to hear each number
+  later(full, wait + F.n * 1000 + 100);
 }
 function bite() {
   F.in++; $('#mat').lastElementChild.remove(); $('#tum').innerHTML = tummy();

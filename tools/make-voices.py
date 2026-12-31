@@ -1,6 +1,6 @@
 """Records every phrase in the game with an offline neural voice (Piper) into voice-id.js / voice-en.js.
 The grown-up voice is then reshaped into a child's, and short phrases get several takes: the clearest one is kept.
-Run again after changing words.js or friends.js:
+Run again after changing words.js or friends.js. Only new phrases are recorded; add --all to redo every one:
   ~/.cache/edu-game-voices/venv/bin/python tools/make-voices.py id en
 """
 import base64, difflib, json, pathlib, re, subprocess, sys
@@ -23,11 +23,11 @@ TAKES = 7       # most tries for a phrase of one to three words
 phrases = json.loads(subprocess.check_output(['node', ROOT / 'tools/phrases.js']))
 
 listener = WhisperModel('small', compute_type='int8', cpu_threads=4)
-NUM = {'id': 'satu dua tiga empat lima'.split(), 'en': 'one two three four five'.split()}
+NUM = {'id': 'satu dua tiga empat lima enam tujuh delapan sembilan'.split(), 'en': 'one two three four five six seven eight nine'.split()}
 
 
 def plain(text, lang):
-    text = re.sub('[1-5]', lambda m: NUM[lang][int(m[0]) - 1], text.lower())
+    text = re.sub('[1-9]', lambda m: NUM[lang][int(m[0]) - 1], text.lower())
     return re.sub('[^a-z ]', '', text).strip()
 
 
@@ -46,10 +46,15 @@ def clarity(a, rate, text, lang):
     return difflib.SequenceMatcher(None, plain(text, lang), plain(heard, lang)).ratio()
 
 
-for lang in sys.argv[1:] or MODEL:
+for lang in [a for a in sys.argv[1:] if a in MODEL] or MODEL:
+    out = ROOT / f'voice-{lang}.js'
+    kept = {} if '--all' in sys.argv or not out.exists() else {json.loads(k): v for k, v in re.findall(r'^(".*"): "([^"]*)",?$', out.read_text(), re.M)}
     voice = PiperVoice.load(CACHE / f'{MODEL[lang]}.onnx')
     rate, clips = voice.config.sample_rate, {}
     for text in phrases[lang]:
+        if text in kept:
+            clips[text] = kept[text]
+            continue
         spoken = text if text[-1] in '.!?' else text + '.'
         best = -1
         for take in range(TAKES if len(text.split()) <= 3 else 1):
@@ -65,6 +70,5 @@ for lang in sys.argv[1:] or MODEL:
                              input=a.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
         clips[text] = base64.b64encode(mp3).decode()
     lines = ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}: "{v}"' for k, v in clips.items())
-    out = ROOT / f'voice-{lang}.js'
     out.write_text(f'/* Made by tools/make-voices.py: each phrase as a base64 MP3. Do not edit by hand. */\nVOICES.{lang} = {{\n{lines}\n}};\n')
     print(lang, len(clips), 'phrases', round(out.stat().st_size / 1e6, 2), 'MB', flush=True)

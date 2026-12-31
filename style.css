@@ -33,6 +33,8 @@ h1{margin:0;color:#fff;font-size:clamp(32px,8vmin,50px);line-height:1.05;font-we
 .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%;max-width:430px}
 .key{width:calc((100% - 28px)/3);height:clamp(96px,15vh,130px);border-radius:28px;background:var(--cream);font-size:72px;line-height:1;font-weight:600;box-shadow:0 8px 0 #d9b878}
 .keys.big .key{height:clamp(130px,21vh,180px);font-size:96px}
+.keys.nine{gap:12px 14px}
+.keys.nine .key{height:clamp(78px,11.5vh,110px);font-size:60px}
 .key:active,.go:active{transform:translateY(6px);box-shadow:0 2px 0 #d9b878}
 .key.yes{background:var(--sun)}
 .key.no{animation:no .35s}
@@ -82,7 +84,10 @@ dialog input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .pic svg{width:96px;height:96px}
 #picnic{display:flex;gap:14px;align-items:center;width:100%;max-width:470px}
 #tray{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border-radius:30px;background:#c98549;box-shadow:inset 0 0 0 5px #7a4526,0 7px 0 #1d6b41}
+#picnic.many{flex-direction:column;gap:18px}
+.many #tray{flex:none;width:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
 .food{height:clamp(84px,13vh,112px);padding:0;background:none;touch-action:none;position:relative;transition:transform .2s}
+.many .food{height:clamp(58px,8.5vh,84px)}
 .food svg{width:100%;height:100%;display:block;pointer-events:none;filter:drop-shadow(0 4px 0 #5a301855)}
 .food.held{transition:none;z-index:3}
 .food.fly{transition:transform .28s ease-in;z-index:3}
@@ -105,8 +110,9 @@ dialog input{width:22px;height:22px;accent-color:var(--red);flex:none}
  #pad{box-shadow:inset 8px 0 0 #57b36f}
  .key{height:min(26vh,130px)}
  .keys.big .key{height:min(38vh,180px)}
+ .keys.nine .key{height:min(24vh,120px)}
 }
-@media(max-height:480px){.food{height:76px}.pic{width:92px;height:92px}.pic svg{width:76px;height:76px}.key{font-size:56px}.go{width:92px;height:92px}}
+@media(max-height:480px){.food{height:76px}.many .food{height:62px}.done{width:76px;height:76px}.pic{width:92px;height:92px}.pic svg{width:76px;height:76px}.key{font-size:56px}.go{width:92px;height:92px}}
 @keyframes no{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
 @keyframes look{30%{transform:scale(1.08) rotate(-3deg)}70%{transform:scale(1.08) rotate(3deg)}}
 @keyframes hop{45%{transform:translateY(-16px)}}

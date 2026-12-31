@@ -14,7 +14,7 @@ It works on phones, tablets and computers, in portrait and landscape. It loads n
 
 ### Without internet
 
-After the online version has been opened once and has finished downloading (about 5 MB), it also works offline. To start it like an app, choose "Add to Home Screen" in the phone's browser, then open it from the new icon once while still online.
+After the online version has been opened once and has finished downloading (about 8 MB), it also works offline. To start it like an app, choose "Add to Home Screen" in the phone's browser, then open it from the new icon once while still online.
 
 When the game changes, a device shows the old version one more time while it fetches the new one.
 
@@ -29,6 +29,11 @@ When the game changes, a device shows the old version one more time while it fet
 | 3 | 2-number code, keys in order |
 | 4 | 2-number code, keys shuffled |
 | 5 | 3-number code, keys shuffled |
+| 6 | 2-number code, 1–9 |
+| 7 | 4-number code, 1–9 |
+| 8 | The code is only spoken: hear each number and find it |
+| 9 | Find the missing number in a row, like 5 ? 7 8 |
+| 10 | Remember a 3-number code that hides at the first tap (the speaker button shows it again) |
 
 **Feed the friends:** a hungry friend asks for a number of snacks. Put them in the basket, then send it.
 
@@ -38,6 +43,10 @@ When the game changes, a device shows the old version one more time while it fet
 | 2 | Fill the basket with 1–5, the voice counts along |
 | 3 | Fill the basket with 1–5, counting alone |
 | 4 | Count the snacks, then pick the number |
+| 5 | Fill the basket with 4–9 |
+| 6 | Count 4–9 snacks, then pick the number |
+| 7 | The basket is already part full: add the rest |
+| 8 | First adding: count the snacks on two plates |
 
 A round is five friends, and then everyone goes to sleep. The level goes up after a good round and down after a hard one.
 
@@ -90,7 +99,7 @@ Then, from the project folder:
 ~/.cache/edu-game-voices/venv/bin/python tools/make-voices.py id en
 ```
 
-It takes a few minutes. Pitch, pace and how young the voice sounds are set at the top of `tools/make-voices.py`.
+Only new phrases are recorded, which takes a few minutes. Add `--all` to record every phrase again, for example after changing the voice settings. Pitch, pace and how young the voice sounds are set at the top of `tools/make-voices.py`.
 
 ## Voice licence
 

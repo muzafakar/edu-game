@@ -1,5 +1,7 @@
-/* max digit, code length, number of keys, shuffled? */
-const LEVELS = [{ max: 3, len: 1 }, { max: 5, len: 1 }, { max: 5, len: 2 }, { max: 5, len: 2, mix: 1 }, { max: 5, len: 3, mix: 1 }];
+/* max: highest number, len: code length, mix: shuffled keys, keys: how many keys (all of them if not given)
+   hear: the code is only spoken, gap: a number is missing from a row, hide: the code disappears at the first tap */
+const LEVELS = [{ max: 3, len: 1, keys: 3 }, { max: 5, len: 1, keys: 3 }, { max: 5, len: 2 }, { max: 5, len: 2, mix: 1 }, { max: 5, len: 3, mix: 1 },
+  { max: 9, len: 2, mix: 1 }, { max: 9, len: 4, mix: 1 }, { max: 9, len: 2, mix: 1, hear: 1 }, { max: 9, len: 1, keys: 6, gap: 1 }, { max: 9, len: 3, mix: 1, hide: 1 }];
 const DOORS = 5; // friends per round, in both games
 const WRONG = [247, 185]; // the soft two-note sound for a wrong try
 
@@ -62,9 +64,10 @@ function hills(night) {
     ? Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 170}" r="${1 + i % 3 * .6}" fill="#fff6c9"/>`).join('') + '<path d="M0 220q110-60 220-10t180-20v110H0z" fill="#2c4a6e"/><path d="M0 262q140-40 400 4v40H0z" fill="#2f8f57"/>'
     : '<g fill="#fff" opacity=".85"><ellipse cx="60" cy="70" rx="42" ry="11"/><ellipse cx="76" cy="60" rx="24" ry="11"/><ellipse cx="345" cy="112" rx="44" ry="10"/><ellipse cx="330" cy="103" rx="22" ry="10"/></g><path d="M0 205q90-62 190-14t210-30v140H0z" fill="#a5dba0"/><path d="M0 240q130-52 240-8t160-16v90H0z" fill="#6cc47a"/><path d="M0 280q190-34 400-4v30H0z" fill="#57b36f"/>';
 }
-function tree(k, code, pos) {
+// sign: the numbers to show ('?' for a hidden one); on: which are done; cur: the one to find now
+function tree(k, code, cur, on = () => false) {
   const n = code.length, w = 74, x0 = 200 - (n * w + (n - 1) * 8) / 2;
-  const slots = code.map((d, i) => `<g class="slot ${i === pos ? 'cur' : ''}"><rect x="${x0 + i * (w + 8)}" y="80" width="${w}" height="86" rx="16" fill="${i < pos ? '#ffd23f' : '#fff6dc'}" stroke="#7a4526" stroke-width="3"/><text x="${x0 + i * (w + 8) + w / 2}" y="149" text-anchor="middle" font-size="76" font-weight="600" fill="#2b2140">${d}</text></g>`).join('');
+  const slots = code.map((d, i) => `<g class="slot ${i === cur ? 'cur' : ''}"><rect x="${x0 + i * (w + 8)}" y="80" width="${w}" height="86" rx="16" fill="${on(i) ? '#ffd23f' : '#fff6dc'}" stroke="#7a4526" stroke-width="3"/><text x="${x0 + i * (w + 8) + w / 2}" y="149" text-anchor="middle" font-size="76" font-weight="600" fill="#2b2140">${d}</text></g>`).join('');
   return `<defs><clipPath id="in"><path d="M100 440V300a100 100 0 0 1 200 0v140z"/></clipPath><linearGradient id="bark"><stop stop-color="#b9774a"/><stop offset="1" stop-color="#8a4f2e"/></linearGradient></defs>
   <g fill="#3f9d4f"><circle cx="70" cy="120" r="66"/><circle cx="332" cy="118" r="66"/><circle cx="200" cy="80" r="80"/></g>
   <path d="M72 130h256q-8 180 22 240 14 46 46 72H4q32-26 46-72 30-60 22-240z" fill="url(#bark)"/>
@@ -102,24 +105,42 @@ function newDoor() {
   const order = mix(all).filter(d => L.len > 1 || d !== R.last).sort((a, b) => score(a) - score(b) + (Math.random() - .5) * .6);
   R.code = L.len > 1 ? mix(order.slice(0, L.len)) : [order[0]];
   R.last = R.code[0]; R.pos = 0; R.miss = 0; R.open = false;
-  R.keys = L.len === 1 ? mix([R.code[0], ...mix(all.filter(d => d !== R.code[0])).slice(0, 2)]) : L.mix ? mix(all) : all;
+  R.keys = L.keys ? mix([R.code[0], ...mix(all.filter(d => d !== R.code[0])).slice(0, L.keys - 1)]) : L.mix ? mix(all) : all;
+  R.show = true; // for a code to remember: visible until the first tap
+  if (L.gap) { // a row of four neighbours, with the answer at a random place in it
+    const at = mix([0, 1, 2, 3].filter(i => R.code[0] - i >= 1 && R.code[0] - i + 3 <= L.max))[0];
+    R.gap = at; R.row = [0, 1, 2, 3].map(i => R.code[0] - at + i);
+  }
   go('play'); prompt(true);
 }
 function prompt(first) {
   const w = t(), L = LEVELS[R.lv];
-  say(first ? (L.mix ? w.look : w.copy(R.code.map(d => w.num[d]).join(', '))) : w.find(w.num[R.code[R.pos]]));
+  if (L.gap) return say(w.gap); // never say the answer
+  if (L.hide) { R.show = true; scene(); return say(w.recall); }
+  say(first && !L.hear ? (L.mix ? w.look : w.copy(R.code.map(d => w.num[d]).join(', '))) : w.find(w.num[R.code[R.pos]]));
+}
+// What the sign shows: hidden numbers are a '?' until she finds them
+function sign() {
+  const L = LEVELS[R.lv], n = R.pos;
+  if (L.gap) return [R.pals[R.i], R.row.map((d, i) => i === R.gap && !n ? '?' : d), n ? -1 : R.gap, i => n && i === R.gap];
+  return [R.pals[R.i], R.code.map((d, i) => i < n || !(L.hear || L.hide && !R.show) ? d : '?'), n, i => i < n];
 }
 function tap(d, el) {
   if (busy || R.open) return;
-  const w = t(), want = R.code[R.pos], right = d === want;
-  if (!R.miss) { const s = save.digits[want] ??= [0, 0]; s[1]++; R.all++; if (right) { s[0]++; R.ok++; } store(); }
+  const w = t(), L = LEVELS[R.lv], want = R.code[R.pos], right = d === want;
+  if (!R.miss) {
+    R.all++; if (right) R.ok++;
+    if (!L.gap && !L.hide) { const s = save.digits[want] ??= [0, 0]; s[1]++; if (right) s[0]++; store(); } // those two test order and memory, not the shape
+  }
+  if (L.hide && R.show) { R.show = false; scene(); }
   if (!right) {
     R.miss++; notes(WRONG, .17, .3);
     el.classList.remove('no'); void el.offsetWidth; el.classList.add('no');
     return;
   }
-  notes([523, 784], .08); say(w.num[d]);
+  notes([523, 784], .08);
   R.pos++; R.miss = 0;
+  if (L.hear && R.pos < R.code.length) prompt(false); else say(w.num[d]);
   el.classList.add('yes'); later(() => el.classList.remove('yes'), 450);
   scene();
   if (R.pos === R.code.length) {
@@ -153,7 +174,7 @@ function scene() {
   if (scr === 'night') { s.innerHTML = bed(round().pals); s.setAttribute('aria-label', w.night); }
   else if (scr === 'home') { s.innerHTML = tree(Object.keys(PALS).find(k => !save.friends.includes(k)) || 'cat', [1, 2, 3], -1); s.setAttribute('aria-label', w.title); }
   else if (scr === 'feed') { s.innerHTML = feedScene(); s.setAttribute('aria-label', FEED[F.lv].ask && !F.open ? '?' : F.n); }
-  else { s.innerHTML = tree(R.pals[R.i], R.code, R.pos); s.setAttribute('aria-label', R.code.join(' ')); }
+  else { const a = sign(); s.innerHTML = tree(...a); s.setAttribute('aria-label', a[1].join(' ')); }
 }
 function top_() {
   const w = t();
@@ -167,7 +188,7 @@ function pad() {
     : scr === 'night' ? `<h1>${w.night}</h1><div class="row"><button class="go" data-go="home" aria-label="${w.home}">${I.moon}</button></div>`
     : scr === 'feed' ? feedPad()
     : R.open ? `<h1>${PALS[R.pals[R.i]][save.lang]}</h1><button class="go" data-next aria-label="${w.next}">${I.next}</button>`
-    : `<div class="keys ${R.keys.length === 3 ? 'big' : ''}">${R.keys.map(d => `<button class="key" data-d="${d}">${d}</button>`).join('')}</div>`;
+    : `<div class="keys ${R.keys.length === 3 ? 'big' : R.keys.length > 6 ? 'nine' : ''}">${R.keys.map(d => `<button class="key" data-d="${d}">${d}</button>`).join('')}</div>`;
 }
 function friends() {
   const w = t();
@@ -181,7 +202,7 @@ function go(s) {
 }
 function panel() {
   const w = t(), v = !!voice();
-  const bars = from => [1, 2, 3, 4, 5].map(d => { const s = from[d]; return `<div class="bar"><b>${d}</b><div><i style="width:${s ? Math.round(100 * s[0] / s[1]) : 0}%"></i></div><span>${s ? `${s[0]} / ${s[1]}` : w.none}</span></div>`; }).join('');
+  const bars = from => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => { const s = from[d]; return `<div class="bar"><b>${d}</b><div><i style="width:${s ? Math.round(100 * s[0] / s[1]) : 0}%"></i></div><span>${s ? `${s[0]} / ${s[1]}` : w.none}</span></div>`; }).join('');
   $('#panel').innerHTML = `<header><h2>${w.settings}</h2><button class="btn" data-close>${w.close}</button></header>
   <h3>${w.level}</h3>${w.levels.map((n, i) => `<label><input type="radio" name="lv" id="lv${i}" value="${i}" ${i === save.level ? 'checked' : ''}>${n}</label>`).join('')}
   <h3>${w.feedLevel}</h3>${w.feedLevels.map((n, i) => `<label><input type="radio" name="fl" id="fl${i}" value="${i}" ${i === save.feed ? 'checked' : ''}>${n}</label>`).join('')}
