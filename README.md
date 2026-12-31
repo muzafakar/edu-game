@@ -12,6 +12,12 @@ A number-learning game for children around 4 years old, in Indonesian and Englis
 
 It works on phones, tablets and computers, in portrait and landscape. It loads nothing from other sites.
 
+### Without internet
+
+After the online version has been opened once and has finished downloading (about 5 MB), it also works offline. To start it like an app, choose "Add to Home Screen" in the phone's browser, then open it from the new icon once while still online.
+
+When the game changes, a device shows the old version one more time while it fetches the new one.
+
 ## The games
 
 **Secret door:** an animal friend is behind the door. Copy the number code on the sign to open it.
@@ -56,6 +62,8 @@ Progress is saved in the browser, separately on each device.
 | `game.js` | Secret door, home screen, grown-ups panel, sound, saved progress |
 | `feed.js` | Feed the friends |
 | `voice-id.js`, `voice-en.js` | Recorded phrases (generated, don't edit by hand) |
+| `sw.js` | Offline play. Lists every file the game needs, so add new files there |
+| `manifest.webmanifest`, `icons/` | Name and icon for the browser tab and home screen |
 | `fonts/` | The Fredoka font, under the [SIL Open Font License](fonts/OFL.txt) |
 | `tools/` | Scripts that record the voices |
 

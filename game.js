@@ -248,3 +248,10 @@ const boot = d => {
   go(ok ? d.scr : 'home');
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
+
+/* ---------- Play without internet (sw.js) ---------- */
+// Only on a website: a file opened from disk is already offline.
+if (location.protocol.startsWith('http')) addEventListener('load', () => {
+  const sw = navigator.serviceWorker, had = sw?.controller;
+  sw?.register('sw.js').then(() => had?.postMessage('refresh')).catch(() => {});
+});
