@@ -10,8 +10,8 @@ for (const lang of ['id', 'en']) {
     ...FEW.map(d => w.copy(n(d))), ...FEW.flatMap(a => FEW.filter(b => b !== a).map(b => w.copy(`${n(a)}, ${n(b)}`))),
     w.title, w.look, w.gap, w.recall, w.who, w.nightSay, w.fedSay,
     w.trainSort, w.trainGap, w.trainBack, w.trainSkip, w.trainGo, w.trainSay,
-    ...Object.values(PALS).flatMap(p => [p[lang], w.hello(p[lang]), ...N.map(d => w.hungry(p[lang], n(d), food(p.food, d)))]),
-    ...Object.keys(FOODS).flatMap(k => [w.howMany(food(k, 2)), w.howManyAll(food(k, 2)), ...N.map(d => w.full(n(d), food(k, d)))])
-  ])];
+    ...Object.values(PALS).flatMap(p => [p[lang], w.hello(p[lang]), w.hungry(p[lang], n(1), food(p.food, 1))]),
+    ...Object.keys(FOODS).flatMap(k => [w.howMany(food(k, 2)), w.howManyAll(food(k, 2)), ...N.flatMap(d => [w.hungry('', n(d), food(k, d))[1], w.full(n(d), food(k, d))])])
+  ].flat())];
 }
 console.log(JSON.stringify(out));

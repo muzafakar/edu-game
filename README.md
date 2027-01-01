@@ -14,11 +14,13 @@ It works on phones, tablets and computers, in portrait and landscape. It loads n
 
 ### Without internet
 
-After the online version has been opened once and has finished downloading (about 8 MB), it also works offline. To start it like an app, choose "Add to Home Screen" in the phone's browser, then open it from the new icon once while still online.
+After the online version has been opened once and has finished downloading (about 12 MB), it also works offline. To start it like an app, choose "Add to Home Screen" in the phone's browser, then open it from the new icon once while still online.
 
 When the game changes, a device shows the old version one more time while it fetches the new one.
 
 ## The games
+
+There are 61 animal friends to meet, each with a favourite snack.
 
 **Secret door** (Pintu rahasia): an animal friend is behind the door. Copy the number code on the sign to open it.
 
@@ -78,7 +80,7 @@ Progress is saved in the browser, separately on each device.
 |---|---|
 | `index.html`, `style.css` | Page structure and looks |
 | `words.js` | All words and spoken phrases, in both languages |
-| `friends.js` | The animals and their snacks |
+| `friends.js` | The 61 animals and their snacks |
 | `game.js` | Secret door, home screen, grown-ups panel, sound, saved progress |
 | `feed.js` | Feed the friends, and dragging |
 | `train.js` | Animal train |
