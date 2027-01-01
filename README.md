@@ -48,6 +48,17 @@ When the game changes, a device shows the old version one more time while it fet
 | 7 | The basket is already part full: add the rest |
 | 8 | First adding: count the snacks on two plates |
 
+**Animal train** (Kereta hewan): the numbered carriages are mixed up. Hook them to the engine in the right order, then send the train off.
+
+| Level | What the child does |
+|---|---|
+| 1 | Put 3 carriages in order, 1–5 |
+| 2 | Put 4 carriages in order, 1–7 |
+| 3 | Put 5 carriages in order, 1–9 |
+| 4 | Fill the gaps in a train; one carriage doesn't belong |
+| 5 | Count backwards |
+| 6 | Count by twos; two carriages don't belong |
+
 A round is ten friends, and then everyone goes to sleep (grown-ups can change this to 5, 15 or 20). The level goes up after a good round and down after a hard one.
 
 ## Design choices
@@ -69,7 +80,8 @@ Progress is saved in the browser, separately on each device.
 | `words.js` | All words and spoken phrases, in both languages |
 | `friends.js` | The animals and their snacks |
 | `game.js` | Secret door, home screen, grown-ups panel, sound, saved progress |
-| `feed.js` | Feed the friends |
+| `feed.js` | Feed the friends, and dragging |
+| `train.js` | Animal train |
 | `voice-id.js`, `voice-en.js` | Recorded phrases (generated, don't edit by hand) |
 | `sw.js` | Offline play. Lists every file the game needs, so add new files there |
 | `manifest.webmanifest`, `icons/` | Name and icon for the browser tab and home screen |

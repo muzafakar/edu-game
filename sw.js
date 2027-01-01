@@ -2,7 +2,7 @@
 // The saved copy is always used first; each online visit then refreshes it for the next visit.
 // Add any new file the game needs to this list.
 const FILES = [
-  './', 'style.css', 'words.js', 'friends.js', 'feed.js', 'game.js', 'voice-id.js', 'voice-en.js',
+  './', 'style.css', 'words.js', 'friends.js', 'feed.js', 'train.js', 'game.js', 'voice-id.js', 'voice-en.js',
   'fonts/fredoka.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 const CACHE = 'pintu-rahasia';

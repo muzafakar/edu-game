@@ -32,13 +32,12 @@ button:focus-visible,label:has(:focus-visible){outline:4px solid var(--ink);outl
 #pad{min-height:270px;background:var(--grass);padding:18px 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-shadow:inset 0 8px 0 #57b36f}
 h1{margin:0;color:#fff;font-size:clamp(32px,8vmin,50px);line-height:1.05;font-weight:600;text-align:center}
 .row{display:flex;gap:16px;align-items:center;justify-content:center}
-.modes{align-items:flex-end;gap:12px}
-.modes{width:100%}
+.modes{align-items:flex-end;gap:clamp(7px,2.4vmin,12px);width:100%}
 .modes>div{flex:0 1 112px;display:grid;justify-items:center;gap:14px}
-.modes>div:nth-child(3){flex-basis:84px}
+.modes>div:has(.side){flex-basis:84px}
 .modes button{width:100%;height:auto;aspect-ratio:1}
 .modes button svg{width:80%;height:80%}
-.modes span{min-height:2.3em;color:#fff;font-size:15px;line-height:1.15;text-align:center}
+.modes span{min-height:2.3em;color:#fff;font-size:clamp(12px,3.7vmin,15px);line-height:1.15;text-align:center}
 .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;width:100%;max-width:430px}
 .key{width:calc((100% - 28px)/3);height:clamp(96px,15vh,130px);border-radius:28px;background:var(--cream);font-size:72px;line-height:1;font-weight:600;box-shadow:0 8px 0 #d9b878}
 .keys.big .key{height:clamp(130px,21vh,180px);font-size:96px}
@@ -116,6 +115,16 @@ dialog input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .nope #guest{animation:no .25s 2}
 .happy #guest{animation:hop .55s 3}
 
+/* Animal train */
+.loose{cursor:pointer}
+.rider{opacity:0;transform:translateY(40px);transition:transform .35s ease-out,opacity .1s}
+.rider.in{opacity:1;transform:none}
+.puff{opacity:0;transform-box:fill-box;transform-origin:center}
+.drive .puff{animation:puff 1.2s infinite}.drive .puff+.puff{animation-delay:.6s}
+.drive .roll{animation:roll 5s linear infinite}
+.drive .ties{animation:ties .31s linear infinite}
+.drive .bump{animation:bump .4s infinite}
+
 @media(min-aspect-ratio:1/1){
  #game{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}
  #pad{box-shadow:inset 8px 0 0 #57b36f}
@@ -128,7 +137,11 @@ dialog input{width:22px;height:22px;accent-color:var(--red);flex:none}
 @keyframes look{30%{transform:scale(1.08) rotate(-3deg)}70%{transform:scale(1.08) rotate(3deg)}}
 @keyframes hop{45%{transform:translateY(-16px)}}
 @keyframes chomp{40%{transform:scale(1.05,.93)}}
-@keyframes back{0%{transform:translateY(-160px) rotate(-200deg)}}
+@keyframes back{0%{transform:translateY(-160px) rotate(-200deg)}0%,99%{pointer-events:none}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
 @keyframes star{0%{opacity:0;transform:scale(0)}40%{opacity:1;transform:scale(1.3) rotate(40deg)}100%{opacity:0;transform:scale(.8) rotate(90deg)}}
+@keyframes puff{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:translate(34px,-40px) scale(2)}}
+@keyframes roll{to{transform:translateX(400px)}}
+@keyframes ties{to{transform:translateX(25px)}}
+@keyframes bump{50%{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}#door{transition:none}}

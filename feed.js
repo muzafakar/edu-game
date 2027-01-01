@@ -11,10 +11,11 @@ const foodSvg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${FOODS[PALS[k
 const foodName = (k, n) => { const f = FOODS[PALS[k].food][save.lang]; return Array.isArray(f) ? f[n === 1 ? 0 : 1] : f; };
 const countScore = d => { const s = save.count[d]; return s ? (s[0] + 1) / (s[1] + 2) : .5; };
 
+// Friends she has met come first; also used by the train
+const guests = () => { const met = mix(save.friends); return line([...met, ...mix(Object.keys(PALS).filter(k => !met.includes(k)))]); };
 function newFeedRound() {
   mode = 'feed';
-  const met = mix(save.friends), others = mix(Object.keys(PALS).filter(k => !met.includes(k)));
-  F = { lv: save.feed, i: 0, pals: line([...met, ...others]), ok: 0, all: 0, n: 0 };
+  F = { lv: save.feed, i: 0, pals: guests(), ok: 0, all: 0, n: 0 };
   newGuest();
 }
 function newGuest() {
@@ -72,15 +73,15 @@ function react(cls, ms) { // play a short reaction on the friend
 
 /* ---------- Playing: tray -> basket -> send ---------- */
 const canFeed = () => scr === 'feed' && !F.open && !busy && !FEED[F.lv].ask;
+function flyTo(b, x, y, landed) { // from the tray to a point on the screen
+  const a = b.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(b).transform);
+  b.classList.remove('held'); b.classList.add('fly'); b.style.transform = `translate(${m.e + x - a.x - a.width / 2}px,${m.f + y - a.y - a.height / 2}px) scale(.7)`;
+  later(() => { b.classList.remove('fly'); b.classList.add('gone'); b.style.transform = ''; landed(); }, 280);
+}
 function give(b) { // the snack flies from the tray into the basket
   if (!canFeed() || b.matches('.gone,.fly')) return putBack(b);
-  const a = b.getBoundingClientRect(), g = $('#basket').getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(b).transform);
-  const dx = m.e + g.x + g.width / 2 - a.x - a.width / 2, dy = m.f + g.y + g.height * .6 - a.y - a.height / 2;
-  b.classList.remove('held'); b.classList.add('fly'); b.style.transform = `translate(${dx}px,${dy}px) scale(.7)`;
-  later(() => {
-    b.classList.remove('fly'); b.classList.add('gone'); b.style.transform = '';
-    F.put.push(+b.dataset.food); basketChanged();
-  }, 280);
+  const g = $('#basket').getBoundingClientRect();
+  flyTo(b, g.x + g.width / 2, g.y + g.height * .6, () => { F.put.push(+b.dataset.food); basketChanged(); });
 }
 function takeOut(i) { // tapping a snack in the basket puts it back on the tray
   if (!canFeed() || !F.put.includes(i)) return;
@@ -125,16 +126,16 @@ function full() {
 }
 function nextGuest() {
   if (++F.i < F.pals.length) return newGuest();
-  if (save.auto && F.lv === save.feed) { const r = F.all ? F.ok / F.all : 1; if (r >= .8) save.feed = Math.min(save.feed + 1, FEED.length - 1); else if (r < .5) save.feed = Math.max(save.feed - 1, 0); store(); }
+  grade('feed', F, FEED.length);
   goodNight(t().fedSay);
 }
 
-/* ---------- Dragging: a drop anywhere on the picture lands in the basket, and so does a tap ---------- */
+/* ---------- Dragging snacks and carriages: a drop anywhere on the picture counts, and so does a tap ---------- */
 let drag = null;
 const onStage = e => { const r = $('#stage').getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; };
 $('#pad').addEventListener('pointerdown', e => {
   const b = e.target.closest('.food');
-  if (!b || drag || !canFeed() || b.matches('.gone,.fly')) return;
+  if (!b || drag || !(b.dataset.car ? canLoad() : canFeed()) || b.matches('.gone,.fly')) return;
   drag = { b, id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
   b.setPointerCapture(e.pointerId); b.classList.remove('back'); b.classList.add('held');
 });
@@ -148,5 +149,5 @@ for (const x of ['pointerup', 'pointercancel']) addEventListener(x, e => {
   if (drag?.id !== e.pointerId) return;
   const d = drag; drag = null;
   if (!d.b.isConnected) return;
-  if (x === 'pointerup' && (!d.far || onStage(e))) give(d.b); else putBack(d.b);
+  if (x === 'pointerup' && (!d.far || onStage(e))) d.b.dataset.car ? load(d.b, d.far && e) : give(d.b); else putBack(d.b);
 });

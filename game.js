@@ -2,12 +2,12 @@
    hear: the code is only spoken, gap: a number is missing from a row, hide: the code disappears at the first tap */
 const LEVELS = [{ max: 3, len: 1, keys: 3 }, { max: 5, len: 1, keys: 3 }, { max: 5, len: 2 }, { max: 5, len: 2, mix: 1 }, { max: 5, len: 3, mix: 1 },
   { max: 9, len: 2, mix: 1 }, { max: 9, len: 4, mix: 1 }, { max: 9, len: 2, mix: 1, hear: 1 }, { max: 9, len: 1, keys: 6, gap: 1 }, { max: 9, len: 3, mix: 1, hide: 1 }];
-const PLAYS = [5, 10, 15, 20]; // choices for how many friends come in one round, in both games
+const PLAYS = [5, 10, 15, 20]; // choices for how many friends come in one round, in every game
 const WRONG = [247, 185]; // the soft two-note sound for a wrong try
 
 /* ---------- Saved progress ---------- */
 const KEY = 'secret-door-v1';
-const fresh = () => ({ lang: 'id', level: 0, feed: 0, plays: 10, auto: true, house: true, friends: [], digits: {}, count: {} });
+const fresh = () => ({ lang: 'id', level: 0, feed: 0, train: 0, plays: 10, auto: true, house: true, friends: [], digits: {}, count: {} });
 let save = fresh();
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 if (!PLAYS.includes(save.plays)) save.plays = 10;
@@ -159,42 +159,52 @@ function tap(d, el) {
     }, 850);
   }
 }
+// After a round: up a level if it went well, down if it was hard
+function grade(key, r, levels) {
+  if (!save.auto || r.lv !== save[key]) return;
+  const good = r.all ? r.ok / r.all : 1;
+  if (good >= .8) save[key] = Math.min(save[key] + 1, levels - 1); else if (good < .5) save[key] = Math.max(save[key] - 1, 0);
+  store();
+}
 function next() {
   if (++R.i < R.pals.length) return newDoor();
-  if (save.auto && R.lv === save.level) { const r = R.ok / R.all; if (r >= .8) save.level = Math.min(save.level + 1, LEVELS.length - 1); else if (r < .5) save.level = Math.max(save.level - 1, 0); store(); }
+  grade('level', R, LEVELS.length);
   goodNight(t().nightSay);
 }
 function goodNight(text) { go('night'); notes([784, 659, 523, 392], .35, .1); say(text); }
-const round = () => mode === 'feed' ? F : R;
+const round = () => ({ feed: F, train: TR })[mode] || R;
 
 /* Home buttons are pictures, so no reading is needed */
 const DOOR = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 92V46a32 32 0 0 1 64 0v46z" fill="#6b3a20"/><path d="M25 92V46a25 25 0 0 1 50 0v46z" fill="#e2405f"/><circle cx="50" cy="44" r="13" fill="#fff6dc" stroke="#6b3a20" stroke-width="3"/><text x="50" y="51" text-anchor="middle" font-size="20" font-weight="600" fill="#2b2140">1</text><circle cx="67" cy="68" r="4" fill="#ffd23f"/></svg>';
 const SNACK = `<svg viewBox="0 0 100 100" aria-hidden="true"><svg x="-4" y="6" width="78" height="92" viewBox="-10 -24 220 262">${pal('rabbit')}</svg><svg x="50" y="34" width="50" height="50" viewBox="0 0 48 48">${FOODS.carrot.svg}</svg></svg>`;
+const CHOO = `<svg viewBox="-7 -116 100 120" aria-hidden="true">${engine('bear')}</svg>`;
 
 /* ---------- Drawing the screens ---------- */
 function scene() {
   const s = $('#scene'), w = t();
   hills(scr === 'night');
-  s.setAttribute('class', scr === 'play' && R.open ? 'open' : '');
+  s.setAttribute('class', scr === 'play' && R.open ? 'open' : scr === 'train' && TR.open ? 'drive' : '');
   s.style.cursor = scr === 'home' ? 'pointer' : '';
   if (scr === 'night') { s.innerHTML = bed([...new Set(round().pals)]); s.setAttribute('aria-label', w.night); }
   else if (scr === 'home') { s.innerHTML = tree(Object.keys(PALS).find(k => !save.friends.includes(k)) || 'cat', [1, 2, 3], -1); s.setAttribute('aria-label', w.title); }
   else if (scr === 'feed') { s.innerHTML = feedScene(); s.setAttribute('aria-label', FEED[F.lv].ask && !F.open ? '?' : F.n); }
+  else if (scr === 'train') { s.innerHTML = trainScene(); s.setAttribute('aria-label', TR.want.map((_, i) => onTrack(i) ?? '?').join(' ')); }
   else { const a = sign(); s.innerHTML = tree(...a); s.setAttribute('aria-label', a[1].join(' ')); }
 }
 function top_() {
   const w = t();
   $('#top').innerHTML = scr === 'home'
     ? `<div id="lang" class="chip">${['id', 'en'].map(l => `<button data-lang="${l}" aria-pressed="${save.lang === l}" aria-label="${l === 'id' ? 'Bahasa Indonesia' : 'English'}">${l.toUpperCase()}</button>`).join('')}</div><button id="adult" class="chip"><span>${w.adult}</span></button>`
-    : scr === 'play' || scr === 'feed' ? `<button class="chip round" data-go="home" aria-label="${w.home}">${I.back}</button><div id="steps" class="${round().pals.length > 10 ? 'two' : ''}" aria-hidden="true">${round().pals.map((_, i) => `<i class="${i < round().i + (round().open ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</div><button class="chip round" data-hear aria-label="${w.hear}">${I.hear}</button>` : '';
+    : ['play', 'feed', 'train'].includes(scr) ? `<button class="chip round" data-go="home" aria-label="${w.home}">${I.back}</button><div id="steps" class="${round().pals.length > 10 ? 'two' : ''}" aria-hidden="true">${round().pals.map((_, i) => `<i class="${i < round().i + (round().open ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</div><button class="chip round" data-hear aria-label="${w.hear}">${I.hear}</button>` : '';
 }
 // The names under the pictures are for grown-ups
 const named = (name, button) => `<div>${button}<span aria-hidden="true">${name}</span></div>`;
 function pad() {
   const w = t(), house = !save.house ? '' : named(w.friends, `<button class="side" data-go="friends" aria-label="${w.friends}">${palSvg(save.friends.at(-1) || 'cat')}</button>`);
-  $('#pad').innerHTML = scr === 'home' ? `<h1>${w.title}</h1><div class="row modes">${named(w.door, `<button class="go pic" data-start="door" aria-label="${w.door}">${DOOR}</button>`)}${named(w.feed, `<button class="go pic" data-start="feed" aria-label="${w.feed}">${SNACK}</button>`)}${house}</div>`
+  $('#pad').innerHTML = scr === 'home' ? `<h1>${w.title}</h1><div class="row modes">${named(w.door, `<button class="go pic" data-start="door" aria-label="${w.door}">${DOOR}</button>`)}${named(w.feed, `<button class="go pic" data-start="feed" aria-label="${w.feed}">${SNACK}</button>`)}${named(w.train, `<button class="go pic" data-start="train" aria-label="${w.train}">${CHOO}</button>`)}${house}</div>`
     : scr === 'night' ? `<h1>${w.night}</h1><div class="row"><button class="go" data-go="home" aria-label="${w.home}">${I.moon}</button></div>`
     : scr === 'feed' ? feedPad()
+    : scr === 'train' ? trainPad()
     : R.open ? `<h1>${PALS[R.pals[R.i]][save.lang]}</h1><button class="go" data-next aria-label="${w.next}">${I.next}</button>`
     : `<div class="keys ${R.keys.length === 3 ? 'big' : R.keys.length > 6 ? 'nine' : ''}">${R.keys.map(d => `<button class="key" data-d="${d}">${d}</button>`).join('')}</div>`;
 }
@@ -214,6 +224,7 @@ function panel() {
   $('#panel').innerHTML = `<header><h2>${w.settings}</h2><button class="btn" data-close>${w.close}</button></header>
   <h3>${w.level}</h3>${w.levels.map((n, i) => `<label><input type="radio" name="lv" id="lv${i}" value="${i}" ${i === save.level ? 'checked' : ''}>${n}</label>`).join('')}
   <h3>${w.feedLevel}</h3>${w.feedLevels.map((n, i) => `<label><input type="radio" name="fl" id="fl${i}" value="${i}" ${i === save.feed ? 'checked' : ''}>${n}</label>`).join('')}
+  <h3>${w.trainLevel}</h3>${w.trainLevels.map((n, i) => `<label><input type="radio" name="tl" id="tl${i}" value="${i}" ${i === save.train ? 'checked' : ''}>${n}</label>`).join('')}
   <h3>${w.plays}</h3><div class="pick">${PLAYS.map(n => `<label><input type="radio" name="pl" value="${n}" ${n === save.plays ? 'checked' : ''}>${n}</label>`).join('')}</div>
   <label style="margin-top:14px"><input type="checkbox" id="auto" ${save.auto ? 'checked' : ''}>${w.auto}</label>
   <label><input type="checkbox" id="house" ${save.house ? 'checked' : ''}>${w.house}</label>
@@ -229,16 +240,19 @@ $('#game').addEventListener('click', e => {
   if (!b) {
     if (scr === 'home' && e.target.closest('#scene')) newRound();
     else if (scr === 'feed' && e.target.closest('[data-out]')) takeOut(+e.target.closest('[data-out]').dataset.out);
+    else if (scr === 'train' && e.target.closest('[data-place]')) unload(+e.target.closest('[data-place]').dataset.place);
     else if (scr === 'play' && R.open && e.target.closest('#guest')) { notes([659, 880]); say(PALS[R.pals[R.i]][save.lang]); }
     return;
   }
   const s = b.dataset;
   if (s.d) scr === 'feed' ? answer(+s.d, b) : tap(+s.d, b);
-  else if (s.start) s.start === 'feed' ? newFeedRound() : newRound();
-  else if ('next' in s) scr === 'feed' ? nextGuest() : next();
+  else if (s.start) ({ feed: newFeedRound, train: newTrainRound }[s.start] || newRound)();
+  else if ('next' in s) ({ feed: nextGuest, train: nextTrain }[scr] || next)();
   else if ('send' in s) send();
-  else if (s.food) { if (!e.detail) give(b); } // keyboard; fingers are handled as drags in feed.js
-  else if ('hear' in s) { if (scr === 'feed') { if (!busy) feedPrompt(); } else if (R.open) say(PALS[R.pals[R.i]][save.lang]); else if (!busy) prompt(false); }
+  else if ('depart' in s) depart();
+  else if (s.food) { if (!e.detail) give(b); }
+  else if (s.car) { if (!e.detail) load(b); } // keyboard; fingers are handled as drags in feed.js
+  else if ('hear' in s) { if (scr === 'feed') { if (!busy) feedPrompt(); } else if (scr === 'train') { if (!busy) trainPrompt(); } else if (R.open) say(PALS[R.pals[R.i]][save.lang]); else if (!busy) prompt(false); }
   else if (s.go) go(s.go);
   else if (s.lang) { save.lang = s.lang; store(); go('home'); loadVoice(save.lang).then(() => { if (scr === 'home') say(t().title); }); }
 });
@@ -256,7 +270,7 @@ $('#top').addEventListener('pointerdown', e => { const b = e.target.closest('#ad
 for (const x of ['pointerup', 'pointercancel']) addEventListener(x, letGo);
 $('#top').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'adult') { e.preventDefault(); panel(); } });
 addEventListener('contextmenu', e => e.preventDefault());
-$('#panel').addEventListener('change', e => { if (e.target.id === 'auto') save.auto = e.target.checked; else if (e.target.id === 'house') { save.house = e.target.checked; pad(); } else save[{ lv: 'level', fl: 'feed', pl: 'plays' }[e.target.name]] = +e.target.value; store(); });
+$('#panel').addEventListener('change', e => { if (e.target.id === 'auto') save.auto = e.target.checked; else if (e.target.id === 'house') { save.house = e.target.checked; pad(); } else save[{ lv: 'level', fl: 'feed', tl: 'train', pl: 'plays' }[e.target.name]] = +e.target.value; store(); });
 $('#panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if ('close' in b.dataset) $('#panel').close();
@@ -268,14 +282,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hush(
 /* ---------- Start (and carry a round across a page update) ---------- */
 loadVoice(save.lang);
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ scr, R, F, mode }));
+hot?.snapshot?.(() => ({ scr, R, F, TR, mode }));
 const boot = d => {
-  R = d?.R || null; F = d?.F || null; mode = d?.mode || 'door';
+  R = d?.R || null; F = d?.F || null; TR = d?.TR || null; mode = d?.mode || 'door';
   if (F && !F.put) F = null; // a round from before the basket existed
   if (F?.in) F.open = true;
   if (F?.open) F.in = F.n;
   if (R && R.pos >= R.code.length) R.open = true;
-  const ok = { friends: true, play: R, feed: F, night: round() }[d?.scr];
+  if (TR?.done) TR.open = true;
+  const ok = { friends: true, play: R, feed: F, train: TR, night: round() }[d?.scr];
   go(ok ? d.scr : 'home');
 };
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
