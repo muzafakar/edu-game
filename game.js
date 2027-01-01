@@ -23,14 +23,18 @@ const VOICES = {}, urls = {}, player = new Audio();
 const loadVoice = lang => loadVoice[lang] ??= new Promise(done => {
   const s = document.createElement('script'); s.src = `voice-${lang}.js`; s.onload = s.onerror = done; document.head.append(s);
 });
-function say(text) {
+function say(text) { // one phrase, or a list of phrases to say one after another
   hush();
-  const clip = VOICES[save.lang]?.[text];
-  if (!clip) return speak(text);
-  const id = save.lang + text, turn = say.turn = {};
-  urls[id] ??= URL.createObjectURL(new Blob([Uint8Array.from(atob(clip), c => c.charCodeAt(0))], { type: 'audio/mpeg' }));
-  player.src = urls[id];
-  player.play().catch(() => { if (say.turn === turn) speak(text); }); // a newer phrase also stops this one: that is fine
+  const turn = say.turn = {}, parts = [text].flat(), clips = VOICES[save.lang] || {};
+  const from = i => {
+    if (say.turn !== turn || i >= parts.length) return; // a newer phrase also stops this one: that is fine
+    const clip = clips[parts[i]], id = save.lang + parts[i], rest = () => speak(parts.slice(i).join(' '));
+    if (!clip) return rest();
+    urls[id] ??= URL.createObjectURL(new Blob([Uint8Array.from(atob(clip), c => c.charCodeAt(0))], { type: 'audio/mpeg' }));
+    player.src = urls[id]; player.onended = () => from(i + 1);
+    player.play().catch(() => { if (say.turn === turn) rest(); });
+  };
+  from(0);
 }
 function hush() { say.turn = null; player.pause(); if (synth?.speaking || synth?.pending) synth.cancel(); }
 function speak(text) {
@@ -86,7 +90,7 @@ function tree(k, code, cur, on = () => false) {
 }
 const bed = ks => `<circle cx="318" cy="70" r="36" fill="#fff0b8"/><circle cx="334" cy="60" r="32" fill="#2c3468"/>
   <g class="sleep">${(ks.length > 5
-    ? ks.map((k, i) => [k, i < 5 ? 26 + i * 72 : (i - 5) * Math.min(78, 312 / (ks.length - 6)), i < 5 ? 196 : 268, .5]) // two rows; the front one squeezes up to fit
+    ? ks.map((k, i) => { const row = Math.ceil(ks.length / 5) - 1 - Math.floor(i / 5); return [k, row % 2 ? 26 + i % 5 * 72 : i % 5 * 78, 268 - row * 72, .5]; }) // rows of five, the last one in front
     : ks.map((k, i) => [k, [136, 4, 92, 180, 268][i], i ? 248 : 150, .62])
   ).map(([k, x, y, size]) => `<g transform="translate(${x} ${y}) scale(${size})">${pal(k)}</g>`).join('')}</g>
   <path d="M0 372q50-20 100 0t100 0 100 0 100 0v70H0z" fill="#e2405f"/><path d="M0 390q50-20 100 0t100 0 100 0 100 0" stroke="#ffd23f" stroke-width="7" fill="none"/>`;
