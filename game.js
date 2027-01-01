@@ -86,7 +86,7 @@ function tree(k, code, cur, on = () => false) {
 }
 const bed = ks => `<circle cx="318" cy="70" r="36" fill="#fff0b8"/><circle cx="334" cy="60" r="32" fill="#2c3468"/>
   <g class="sleep">${(ks.length > 5
-    ? ks.map((k, i) => [k, i < 5 ? 26 + i * 72 : (i - 5) * 78, i < 5 ? 196 : 268, .5]) // two rows
+    ? ks.map((k, i) => [k, i < 5 ? 26 + i * 72 : (i - 5) * Math.min(78, 312 / (ks.length - 6)), i < 5 ? 196 : 268, .5]) // two rows; the front one squeezes up to fit
     : ks.map((k, i) => [k, [136, 4, 92, 180, 268][i], i ? 248 : 150, .62])
   ).map(([k, x, y, size]) => `<g transform="translate(${x} ${y}) scale(${size})">${pal(k)}</g>`).join('')}</g>
   <path d="M0 372q50-20 100 0t100 0 100 0 100 0v70H0z" fill="#e2405f"/><path d="M0 390q50-20 100 0t100 0 100 0 100 0" stroke="#ffd23f" stroke-width="7" fill="none"/>`;
